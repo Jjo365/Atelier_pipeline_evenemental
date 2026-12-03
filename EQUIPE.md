@@ -9,7 +9,7 @@
 | @fapcent | API | Fabrice SCHOUAME |
 | @KeraKnd | Worker | Tarek Fakorede-Kouchade |
 | @Jjo365 | Plateforme | Ouethy Joseph |
-| @LOGIN_OPS | CI & Ops | <nom prénom> |
+| @Skrt-Time | CI & Ops | Arsène Nonga |
 
 <!--
 Règles :
