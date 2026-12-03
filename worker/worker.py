@@ -96,12 +96,31 @@ def process(body, s3, table):
 def handle(message, sqs, queue_url, s3, table):
     """Traite un message et décide de son sort : supprimé, FAILED, ou retenté (→ DLQ)."""
     receipt = message["ReceiptHandle"]
-    # TODO(worker): appeler process() en mesurant sa durée (PROCESSING_SECONDS) puis :
-    #   - succès          => delete_message + JOBS_PROCESSED ;
-    #   - PermanentError  => item status=FAILED avec "error", delete_message, JOBS_FAILED ;
-    #   - autre exception => change_message_visibility(VisibilityTimeout=0) pour un retry
-    #                        immédiat (la redrive policy l'enverra en DLQ), JOBS_FAILED.
-    #   Le worker ne doit JAMAIS planter à cause d'un message.
+    try:
+        with PROCESSING_SECONDS.time():
+            process(message["Body"], s3, table)
+        sqs.delete_message(QueueUrl=queue_url, ReceiptHandle=receipt)
+        JOBS_PROCESSED.inc()
+    except PermanentError as exc:
+        log.warning("job en échec définitif : %s", exc)
+        try:
+            table.put_item(Item={
+                "job_id": json.loads(message["Body"])["job_id"],
+                "status": "FAILED",
+                "error": str(exc),
+                "processed_at": datetime.now(UTC).isoformat(),
+            })
+            sqs.delete_message(QueueUrl=queue_url, ReceiptHandle=receipt)
+        except Exception as err:  # noqa: BLE001
+            log.error("impossible d'enregistrer l'échec : %s", err)
+        JOBS_FAILED.inc()
+    except Exception as exc:  # noqa: BLE001
+        log.error("message illisible ou erreur passagère, nouvel essai : %s", exc)
+        try:
+            sqs.change_message_visibility(QueueUrl=queue_url, ReceiptHandle=receipt, VisibilityTimeout=0)
+        except Exception as err:  # noqa: BLE001
+            log.error("impossible de remettre le message en file : %s", err)
+        JOBS_FAILED.inc()
 
 
 def get_queue_url(sqs):
