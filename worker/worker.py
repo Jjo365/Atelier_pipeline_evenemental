@@ -67,20 +67,30 @@ def aws(service, kind="client"):
 
 def compute_stats(data):
     """Calcule les statistiques du contrat pour le contenu `data` (bytes)."""
-    # TODO(worker): renvoyer {"lines", "words", "bytes", "sha256"} :
-    #   lines = nombre de lignes (str.splitlines), words = nombre de mots (str.split),
-    #   bytes = taille en octets, sha256 = empreinte hexadécimale (hashlib).
-    #   Décoder en UTF-8 avec errors="replace" pour ne jamais planter sur un binaire.
-    return {}
+    text = data.decode("utf-8", errors="replace")
+    return {
+        "lines": len(text.splitlines()),
+        "words": len(text.split()),
+        "bytes": len(data),
+        "sha256": hashlib.sha256(data).hexdigest(),
+    }
 
 
 def process(body, s3, table):
     """Traite un message SQS. Lève PermanentError si le job ne pourra jamais réussir."""
-    # TODO(worker): décoder le JSON du message (contrat), lire l'objet S3 (bucket, key),
-    #   calculer compute_stats et écrire l'item complet status=DONE (+ filename, processed_at).
-    #   Fichier absent (NoSuchKey) => lever PermanentError. JSON invalide => laisser l'exception
-    #   remonter : le message sera retenté puis partira en DLQ (maxReceiveCount=3).
-    raise NotImplementedError("TODO(worker): process()")
+    msg = json.loads(body)
+    bucket, key = msg["bucket"], msg["key"]
+    try:
+        data = s3.get_object(Bucket=bucket, Key=key)["Body"].read()
+    except s3.exceptions.NoSuchKey as exc:
+        raise PermanentError(f"fichier introuvable : s3://{bucket}/{key}") from exc
+    table.put_item(Item={
+        "job_id": msg["job_id"],
+        "status": "DONE",
+        "filename": key.split("/", 1)[-1],
+        "processed_at": datetime.now(UTC).isoformat(),
+        **compute_stats(data),
+    })
 
 
 def handle(message, sqs, queue_url, s3, table):
