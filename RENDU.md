@@ -26,23 +26,23 @@
 
 > …
 
-## 2. Rôle Worker — @…
+## 2. Rôle Worker — @KeraKnd
 
 **Q1.** Que se passe-t-il si le worker plante **entre** `receive_message` et `delete_message` ? Le fichier est-il perdu ? Peut-il être traité deux fois ?
 
-> …
+> Rien n'est perdu : le message n'a pas été supprimé, il redevient visible dans la queue à la fin de son délai d'invisibilité et un autre worker (ou le même, redémarré) le reprend. Le fichier, lui, est toujours dans S3. En revanche il peut être traité deux fois, car SQS garantit une livraison « au moins une fois ». Ce n'est pas gênant ici : le traitement est idempotent, un second `put_item` sur le même `job_id` réécrit les mêmes statistiques (seul `processed_at` change).
 
 **Q2.** Quelle différence faites-vous entre une erreur « définitive » (→ `FAILED`) et une erreur « passagère » (→ retry puis DLQ) ? Donnez un exemple de chaque.
 
-> …
+> Une erreur définitive ne se résoudra jamais en réessayant : par exemple un fichier absent de S3 (`NoSuchKey`). Le worker lève `PermanentError`, écrit l'item `FAILED` avec le champ `error`, puis supprime le message. Toute autre erreur (Floci momentanément injoignable, message JSON illisible…) remet le message en file avec `VisibilityTimeout=0` pour un nouvel essai immédiat ; après 3 réceptions (`maxReceiveCount=3`), la redrive policy l'envoie dans `jobs-dlq` pour examen, sans jamais bloquer les autres dépôts.
 
 **Q3.** Pourquoi un long polling (`WaitTimeSeconds=10`) plutôt qu'une boucle `receive_message` + `sleep(1)` ?
 
-> …
+> Avec le long polling, SQS garde la requête ouverte jusqu'à 10 s et répond dès qu'un message arrive : la latence est quasi nulle et on passe d'un appel par seconde à un appel toutes les 10 s quand la file est vide, donc beaucoup moins de requêtes inutiles. Avec `sleep(1)`, chaque message attend jusqu'à 1 s de plus et on interroge SQS en boucle pour rien. Le long polling borne aussi le temps d'arrêt : sur `SIGTERM`, la boucle se termine en 10 s au plus (`docker compose stop worker` a pris 6,5 s chez nous).
 
 **Q4.** Avec 2 replicas du worker en Swarm, comment SQS évite-t-il qu'un même message soit traité par les deux en même temps ? Montrez-le avec une requête PromQL.
 
-> …
+> Quand un replica reçoit un message, SQS le rend invisible pendant le délai de visibilité : l'autre replica ne peut pas le recevoir, et seul celui qui détient le `ReceiptHandle` peut le supprimer. Pendant `./scripts/load.sh 200 8`, la requête `sum by (instance) (rate(jobs_processed_total[1m]))` doit montrer deux courbes, une par replica, qui se partagent le débit. *(Capture et valeurs observées à ajouter après la séquence 3.)*
 
 ## 3. Rôle Plateforme — @…
 
