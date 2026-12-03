@@ -12,10 +12,10 @@
 /stack.yml               @Jjo365
 
 # Rôle 4 - CI & Ops
-/.github/workflows/      @LOGIN_OPS
-/observability/          @LOGIN_OPS
+/.github/workflows/      @Skrt-Time
+/observability/          @Skrt-Time
 
 # Fichiers communs : toute l'équipe
-/docs/                   @fapcent @KeraKnd @Jjo365 @LOGIN_OPS
-/tests/                  @fapcent @KeraKnd @Jjo365 @LOGIN_OPS
-/RENDU.md                @fapcent @KeraKnd @Jjo365 @LOGIN_OPS
+/docs/                   @fapcent @KeraKnd @Jjo365 @Skrt-Time
+/tests/                  @fapcent @KeraKnd @Jjo365 @Skrt-Time
+/RENDU.md                @fapcent @KeraKnd @Jjo365 @Skrt-Time
