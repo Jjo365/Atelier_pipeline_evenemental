@@ -1,22 +1,21 @@
 # Propriétaires de code : chaque dossier appartient à un rôle.
-# Séquence 0 : chacun remplace SON placeholder par son login GitHub (dans sa propre PR).
 
-# Rôle 1 — API
-/api/                    @LOGIN_API
+# Rôle 1 - API
+/api/                    @fapcent
 
-# Rôle 2 — Worker
-/worker/                 @LOGIN_WORKER
+# Rôle 2 - Worker
+/worker/                 @KeraKnd
 
-# Rôle 3 — Plateforme
+# Rôle 3 - Plateforme
 /infra/                  @Jjo365
 /compose.yml             @Jjo365
 /stack.yml               @Jjo365
 
-# Rôle 4 — CI & Ops
+# Rôle 4 - CI & Ops
 /.github/workflows/      @LOGIN_OPS
 /observability/          @LOGIN_OPS
 
 # Fichiers communs : toute l'équipe
-/docs/                   @LOGIN_API @LOGIN_WORKER @Jjo365 @LOGIN_OPS
-/tests/                  @LOGIN_API @LOGIN_WORKER @Jjo365 @LOGIN_OPS
-/RENDU.md                @LOGIN_API @LOGIN_WORKER @Jjo365 @LOGIN_OPS
+/docs/                   @fapcent @KeraKnd @Jjo365 @LOGIN_OPS
+/tests/                  @fapcent @KeraKnd @Jjo365 @LOGIN_OPS
+/RENDU.md                @fapcent @KeraKnd @Jjo365 @LOGIN_OPS
