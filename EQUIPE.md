@@ -7,7 +7,7 @@
 | Login GitHub | Rôle(s) | Prénom Nom |
 |---|---|---|
 | @fapcent | API | Fabrice SCHOUAME |
-| @LOGIN_WORKER | Worker | <nom prénom> |
+| @KeraKnd | Worker | Tarek Fakorede-Kouchade |
 | @LOGIN_INFRA | Plateforme | <nom prénom> |
 | @LOGIN_OPS | CI & Ops | <nom prénom> |
 
